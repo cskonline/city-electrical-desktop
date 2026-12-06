@@ -5,6 +5,7 @@
 //! A szerverrel csak adatot cserél:
 //! - server.rs: szervercím, HTTP-kliens, a bejelentkezési token a rendszer kulcstartójában;
 //! - auth.rs: belépés / kijelentkezés / alkalmazásadatok (Tauri-parancsok);
+//! - discord.rs: Discordos belépés a böngészőben (helyi visszahívás);
 //! - proxy.rs: `vapi://` – a felület kérései tokennel a szerverre;
 //! - menu.rs: natív menü (a tervező parancsai);
 //! - files.rs: fájlmentés a gép Mentés ablakával.
@@ -12,6 +13,7 @@
 //! A szerver alapból az éles szerver; fejlesztéshez: `npm run dev:local` (VISTEC_URL=http://vistec.test).
 
 mod auth;
+mod discord;
 mod files;
 mod menu;
 mod proxy;
@@ -43,6 +45,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             files::save_file,
             auth::auth_login,
+            discord::auth_discord_login,
             auth::auth_logout,
             auth::auth_status,
             auth::app_info,
