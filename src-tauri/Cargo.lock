@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "city-electrical-desktop"
-version = "0.3.7"
+version = "0.3.8"
 dependencies = [
  "http",
  "keyring",
