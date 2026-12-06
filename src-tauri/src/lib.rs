@@ -21,6 +21,7 @@ mod proxy;
 mod server;
 mod updates;
 
+use tauri::webview::PageLoadEvent;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -64,6 +65,11 @@ pub fn run() {
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(1024.0, 680.0)
                 .center()
+                // a tervezőparancsok csak a tervező oldalán élnek: betöltés kezdetén tiltás, a tervező betöltése után engedélyezés
+                .on_page_load(|win, payload| {
+                    let on = payload.event() == PageLoadEvent::Finished && menu::is_planner_page(payload.url());
+                    menu::set_planner_commands(win.app_handle(), on);
+                })
                 .build()?;
             Ok(())
         })

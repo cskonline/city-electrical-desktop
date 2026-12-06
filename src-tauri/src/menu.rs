@@ -3,11 +3,13 @@
 //! A `cmd:` előtagú menüpontok a webes tervező parancsazonosítóját küldik el (planner/ui/commandBindings.js),
 //! az oldal ezt futtatja – ugyanaz történik, mint a szalag gombjára kattintva. Ezek a pontok szándékosan
 //! nem kapnak gyorsbillentyűt: a Ctrl/⌘+S, P, Z, K billentyűket maga a tervező kezeli, így nincs dupla futás.
+//! A tervezőparancsok csak a tervező oldalán (planner.html) engedélyezettek: a kezdőképernyőn nincs, aki
+//! fogadná őket, ott szürkék (lib.rs: az oldalbetöltés kapcsolja őket, `set_planner_commands`).
 //! A többi menüpont a keretet vezérli (nagyítás, újratöltés, megnyitás böngészőben).
 
 use std::sync::Mutex;
 
-use tauri::menu::{AboutMetadata, Menu, MenuBuilder, MenuEvent, MenuItemBuilder, PredefinedMenuItem, Submenu, SubmenuBuilder};
+use tauri::menu::{AboutMetadata, Menu, MenuBuilder, MenuEvent, MenuItemBuilder, MenuItemKind, PredefinedMenuItem, Submenu, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_opener::OpenerExt;
 
@@ -28,9 +30,29 @@ const ZOOM_MAX: f64 = 2.0;
 #[derive(Default)]
 pub struct ZoomState(Mutex<f64>);
 
-/// Tervezőparancs menüpontja: a felirat és a tervező parancsazonosítója.
+/// Tervezőparancs menüpontja: a felirat és a tervező parancsazonosítója. Induláskor tiltott (a kezdőképernyő nyílik meg).
 fn command<R: Runtime>(app: &AppHandle<R>, id: &str, label: &str) -> tauri::Result<tauri::menu::MenuItem<R>> {
-    MenuItemBuilder::with_id(format!("{CMD_PREFIX}{id}"), label).build(app)
+    MenuItemBuilder::with_id(format!("{CMD_PREFIX}{id}"), label).enabled(false).build(app)
+}
+
+/// A tervező oldala-e a cím (a többi oldalon – belépés, kezdőképernyő – a tervezőparancsoknak nincs címzettje).
+pub fn is_planner_page(url: &tauri::Url) -> bool {
+    url.path().ends_with("/planner.html")
+}
+
+/// A tervezőparancsok (`cmd:` menüpontok) engedélyezése / tiltása.
+pub fn set_planner_commands<R: Runtime>(app: &AppHandle<R>, enabled: bool) {
+    let Some(menu) = app.menu() else { return };
+    for item in menu.items().unwrap_or_default() {
+        let MenuItemKind::Submenu(sub) = item else { continue };
+        for child in sub.items().unwrap_or_default() {
+            if let MenuItemKind::MenuItem(mi) = child {
+                if mi.id().as_ref().starts_with(CMD_PREFIX) {
+                    let _ = mi.set_enabled(enabled);
+                }
+            }
+        }
+    }
 }
 
 /// Keretvezérlő menüpont, opcionális gyorsbillentyűvel.
