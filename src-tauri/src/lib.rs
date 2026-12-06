@@ -1,0 +1,64 @@
+//! Vistec asztali alkalmazás.
+//!
+//! A felület (belépés, kezdőképernyő a modulokkal, beépített Villanytervező) az alkalmazásban van
+//! (dist/, a vistec repó `resources/js/desktop` mappájából buildelve), nem a weboldalt tölti be.
+//! A szerverrel csak adatot cserél:
+//! - server.rs: szervercím, HTTP-kliens, a bejelentkezési token a rendszer kulcstartójában;
+//! - auth.rs: belépés / kijelentkezés / alkalmazásadatok (Tauri-parancsok);
+//! - proxy.rs: `vapi://` – a felület kérései tokennel a szerverre;
+//! - menu.rs: natív menü (a tervező parancsai);
+//! - files.rs: fájlmentés a gép Mentés ablakával.
+//!
+//! A szerver alapból az éles szerver; fejlesztéshez: `npm run dev:local` (VISTEC_URL=http://vistec.test).
+
+mod auth;
+mod files;
+mod menu;
+mod proxy;
+mod server;
+
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        // a második indítás a meglévő ablakot hozza előre (az első plugin kell legyen)
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(win) = app.get_webview_window(menu::MAIN_WINDOW) {
+                let _ = win.unminimize();
+                let _ = win.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(server::Server::from_env())
+        .manage(menu::ZoomState::default())
+        .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            tauri::async_runtime::spawn(async move {
+                responder.respond(proxy::forward(app, request).await);
+            });
+        })
+        .invoke_handler(tauri::generate_handler![
+            files::save_file,
+            auth::auth_login,
+            auth::auth_logout,
+            auth::auth_status,
+            auth::app_info,
+            auth::open_external,
+        ])
+        .on_menu_event(menu::handle)
+        .setup(|app| {
+            app.set_menu(menu::build(app.handle())?)?;
+            WebviewWindowBuilder::new(app, menu::MAIN_WINDOW, WebviewUrl::App("index.html".into()))
+                .title("Vistec")
+                .inner_size(1440.0, 900.0)
+                .min_inner_size(1024.0, 680.0)
+                .center()
+                .build()?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("a Vistec asztali alkalmazás nem indult el");
+}

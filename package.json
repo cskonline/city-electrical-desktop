@@ -1,0 +1,17 @@
+{
+  "name": "vistec-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Vistec asztali alkalmazás (Tauri; a felület a vistec repó resources/js/desktop mappájából épül)",
+  "scripts": {
+    "tauri": "tauri",
+    "web": "npm --prefix \"${VISTEC_DIR:-../../Server/vistec}\" run build:desktop -- --outDir \"$INIT_CWD/dist\"",
+    "dev": "tauri dev",
+    "dev:local": "VISTEC_URL=http://vistec.test tauri dev",
+    "build": "tauri build",
+    "icons": "swift tools/draw_icon.swift icons-src/app_icon.png && tauri icon icons-src/app_icon.png && rm -rf src-tauri/icons/android src-tauri/icons/ios"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

@@ -1,0 +1,7 @@
+fn main() {
+    // A saját parancsokhoz jogosultság generálódik (allow-<parancs>); a capabilities/default.json adja meg őket
+    // a beépített felületnek. Fájlrendszer-hozzáférést a felület nem kap, csak a Mentés ablakon át ír.
+    const COMMANDS: &[&str] = &["save_file", "auth_login", "auth_logout", "auth_status", "app_info", "open_external"];
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)))
+        .expect("a Tauri build-lépés nem sikerült");
+}
