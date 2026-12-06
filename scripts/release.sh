@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Új verzió kiadása: verzió beírása → univerzális macOS-build (Apple Silicon + Intel) → frissítés aláírása →
-# feltöltés az éles szerverre (frissítési csatorna + letölthető .dmg) → commit + címke.
+# feltöltés az éles szerverre (frissítési csatorna + letölthető .dmg) → commit + címke → push a GitHubra.
 #
 # Használat:  scripts/release.sh 0.2.0 "Egy sor arról, mi változott"
 #
@@ -88,4 +88,10 @@ curl -fsS "$BASE_URL/latest.json" | python3 -c 'import json,sys; print(">> Éles
 git add src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json
 git commit -q -m "Kiadás: v$VERSION"
 git tag "v$VERSION"
+
+# a kiadás ekkor már él: ha a push nem sikerül (pl. nincs hálózat), csak szólunk, a kiadást nem vonjuk vissza
+echo ">> GitHub: a kiadási commit és a v$VERSION címke"
+if ! GIT_TERMINAL_PROMPT=0 git push -q origin HEAD "v$VERSION"; then
+    echo ">> Figyelem: a push nem sikerült – pótold kézzel: git push origin HEAD v$VERSION"
+fi
 echo ">> Kész: v$VERSION. Letöltés: $BASE_URL/CityElectrical.dmg"

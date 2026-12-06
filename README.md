@@ -60,7 +60,7 @@ scripts/release.sh 0.3.0 "Egy sor arról, mi változott"
 
 Beírja a verziót, univerzális macOS-csomagot készít (Apple Silicon + Intel), aláírja a frissítést, feltölti az
 éles szerverre (`/var/www/html/public/downloads/city-electrical-desktop/`: a csomag, a `.dmg` és utoljára a
-`latest.json`), majd commitol és címkéz. A futó alkalmazások óránként és induláskor néznek rá a
+`latest.json`), majd commitol, címkéz és feltölti a GitHubra (`cskonline/city-electrical-desktop`). A futó alkalmazások óránként és induláskor néznek rá a
 `https://csaba-villszer.hu/downloads/city-electrical-desktop/latest.json`-ra. A legújabb telepítő mindig:
 `https://csaba-villszer.hu/downloads/city-electrical-desktop/CityElectrical.dmg`.
 
