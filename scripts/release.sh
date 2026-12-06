@@ -5,8 +5,8 @@
 # Használat:  scripts/release.sh 0.2.0 "Egy sor arról, mi változott"
 #
 # Kell hozzá:
-# - a frissítések aláírókulcsa: ~/.tauri/vistec-desktop.key (ha elveszik, a kiadott appok nem fogadnak el új frissítést!);
-# - opcionálisan az Apple-aláírás és hitelesítés adatai: ~/.tauri/vistec-desktop.env
+# - a frissítések aláírókulcsa: ~/.tauri/city-electrical-desktop.key (ha elveszik, a kiadott appok nem fogadnak el új frissítést!);
+# - opcionálisan az Apple-aláírás és hitelesítés adatai: ~/.tauri/city-electrical-desktop.env
 #     APPLE_SIGNING_IDENTITY="Developer ID Application: Név (TEAMID)"
 #     APPLE_ID="apple-id@example.com"   APPLE_PASSWORD="<alkalmazásspecifikus jelszó>"   APPLE_TEAM_ID="TEAMID"
 #   Ha nincs, a csomag aláíratlan (első megnyitás: jobb klikk → Megnyitás), a frissítés ettől még működik.
@@ -17,10 +17,10 @@ NOTES="${2:-}"
 cd "$(dirname "$0")/.."
 
 VPS="csabavill@91.214.112.203"
-REMOTE_DIR="/var/www/html/public/downloads/vistec-desktop"
-BASE_URL="https://csaba-villszer.hu/downloads/vistec-desktop"
-KEY="${TAURI_KEY_FILE:-$HOME/.tauri/vistec-desktop.key}"
-ENV_FILE="$HOME/.tauri/vistec-desktop.env"
+REMOTE_DIR="/var/www/html/public/downloads/city-electrical-desktop"
+BASE_URL="https://csaba-villszer.hu/downloads/city-electrical-desktop"
+KEY="${TAURI_KEY_FILE:-$HOME/.tauri/city-electrical-desktop.key}"
+ENV_FILE="$HOME/.tauri/city-electrical-desktop.env"
 TARGET="universal-apple-darwin"
 
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Hibás verzió: $VERSION (alak: 1.2.3)"; exit 1; }
@@ -53,16 +53,16 @@ export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
 npm run build -- --target "$TARGET"
 
 BUNDLE="src-tauri/target/$TARGET/release/bundle"
-APP_TGZ="$BUNDLE/macos/Vistec.app.tar.gz"
+APP_TGZ="$BUNDLE/macos/City Electrical.app.tar.gz"
 DMG="$(ls "$BUNDLE"/dmg/*.dmg | head -1)"
 [ -f "$APP_TGZ" ] && [ -f "$APP_TGZ.sig" ] && [ -f "$DMG" ] || { echo "Hiányzik a build eredménye ($BUNDLE)."; exit 1; }
 
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-UPDATE_FILE="Vistec_${VERSION}_universal.app.tar.gz"
+UPDATE_FILE="CityElectrical_${VERSION}_universal.app.tar.gz"
 cp "$APP_TGZ" "$OUT/$UPDATE_FILE"
-cp "$DMG" "$OUT/Vistec_${VERSION}_universal.dmg"
-cp "$DMG" "$OUT/Vistec.dmg"   # állandó letöltési cím a legújabb telepítőhöz
+cp "$DMG" "$OUT/CityElectrical_${VERSION}_universal.dmg"
+cp "$DMG" "$OUT/CityElectrical.dmg"   # állandó letöltési cím a legújabb telepítőhöz
 
 python3 - "$VERSION" "$NOTES" "$BASE_URL/$UPDATE_FILE" "$APP_TGZ.sig" "$OUT/latest.json" <<'PY'
 import json, sys, datetime
@@ -79,7 +79,7 @@ PY
 
 echo ">> Feltöltés: $VPS:$REMOTE_DIR"
 # a csomagok előbb, a latest.json utoljára: a futó alkalmazások csak a teljes feltöltés után látják az új verziót
-COPYFILE_DISABLE=1 tar -czf - --no-xattrs -C "$OUT" "$UPDATE_FILE" "Vistec_${VERSION}_universal.dmg" Vistec.dmg \
+COPYFILE_DISABLE=1 tar -czf - --no-xattrs -C "$OUT" "$UPDATE_FILE" "CityElectrical_${VERSION}_universal.dmg" CityElectrical.dmg \
     | ssh "$VPS" "umask 0022; mkdir -p '$REMOTE_DIR' && tar -xzf - -C '$REMOTE_DIR' --no-same-permissions"
 COPYFILE_DISABLE=1 tar -czf - --no-xattrs -C "$OUT" latest.json \
     | ssh "$VPS" "umask 0022; tar -xzf - -C '$REMOTE_DIR' --no-same-permissions"
@@ -88,4 +88,4 @@ curl -fsS "$BASE_URL/latest.json" | python3 -c 'import json,sys; print(">> Éles
 git add src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json
 git commit -q -m "Kiadás: v$VERSION"
 git tag "v$VERSION"
-echo ">> Kész: v$VERSION. Letöltés: $BASE_URL/Vistec.dmg"
+echo ">> Kész: v$VERSION. Letöltés: $BASE_URL/CityElectrical.dmg"

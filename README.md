@@ -1,4 +1,4 @@
-# Vistec asztali alkalmazás
+# City Electrical asztali alkalmazás
 
 Tauri 2 alapú natív alkalmazás. **Nem a weboldalt tölti be**: a felület (belépés, kezdőképernyő a
 modulokkal, a beépített Villanytervező) az alkalmazásban van, a szerverrel csak adatot cserél.
@@ -59,18 +59,18 @@ scripts/release.sh 0.3.0 "Egy sor arról, mi változott"
 ```
 
 Beírja a verziót, univerzális macOS-csomagot készít (Apple Silicon + Intel), aláírja a frissítést, feltölti az
-éles szerverre (`/var/www/html/public/downloads/vistec-desktop/`: a csomag, a `.dmg` és utoljára a
+éles szerverre (`/var/www/html/public/downloads/city-electrical-desktop/`: a csomag, a `.dmg` és utoljára a
 `latest.json`), majd commitol és címkéz. A futó alkalmazások óránként és induláskor néznek rá a
-`https://csaba-villszer.hu/downloads/vistec-desktop/latest.json`-ra. A legújabb telepítő mindig:
-`https://csaba-villszer.hu/downloads/vistec-desktop/Vistec.dmg`.
+`https://csaba-villszer.hu/downloads/city-electrical-desktop/latest.json`-ra. A legújabb telepítő mindig:
+`https://csaba-villszer.hu/downloads/city-electrical-desktop/CityElectrical.dmg`.
 
-**A frissítések aláírókulcsa: `~/.tauri/vistec-desktop.key` – mentsd el biztonságos helyre!** Ha elveszik, a
+**A frissítések aláírókulcsa: `~/.tauri/city-electrical-desktop.key` – mentsd el biztonságos helyre!** Ha elveszik, a
 kiadott alkalmazások nem fogadnak el új frissítést (újra kézzel kellene telepíteni őket). A nyilvános párja a
 `tauri.conf.json`-ban van.
 
 ### macOS-aláírás és hitelesítés (Developer ID)
 
-Ha a `~/.tauri/vistec-desktop.env` létezik, a kiadás aláírja és hitelesítteti (notarizálja) a csomagot:
+Ha a `~/.tauri/city-electrical-desktop.env` létezik, a kiadás aláírja és hitelesítteti (notarizálja) a csomagot:
 
 ```sh
 APPLE_SIGNING_IDENTITY="Developer ID Application: Csaba Katona (TEAMID)"
@@ -91,5 +91,5 @@ a webes buildet (`public/build`) együtt kell feltölteni, utána `php artisan r
 ## Még nincs kész
 
 - Windows-build és -teszt (Rust + Visual Studio Build Tools + WebView2 kell hozzá; kódaláíró tanúsítvány);
-- macOS aláírás és hitelesítés: a Developer ID tanúsítvány és a `~/.tauri/vistec-desktop.env` hiányzik;
+- macOS aláírás és hitelesítés: a Developer ID tanúsítvány és a `~/.tauri/city-electrical-desktop.env` hiányzik;
 - a bemutató mintaház és a Marketplace-műhely (szerkesztői felület) – ezek a webes felületen maradtak.

@@ -1,11 +1,11 @@
 [package]
-name = "vistec-desktop"
+name = "city-electrical-desktop"
 version = "0.2.0"
-description = "Vistec asztali alkalmazás"
+description = "City Electrical asztali alkalmazás"
 edition = "2021"
 
 [lib]
-name = "vistec_desktop_lib"
+name = "city_electrical_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

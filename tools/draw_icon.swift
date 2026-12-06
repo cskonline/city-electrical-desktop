@@ -1,4 +1,4 @@
-// A Vistec asztali alkalmazás ikonja (1024×1024 PNG): kék, lekerekített négyzet fehér villámmal –
+// A City Electrical asztali alkalmazás ikonja (1024×1024 PNG): kék, lekerekített négyzet fehér villámmal –
 // ugyanaz a jel, mint a tervező fejlécében (planner/partials: .brand).
 // Futtatás: swift tools/draw_icon.swift icons-src/app_icon.png  (utána: npm run icons)
 import AppKit

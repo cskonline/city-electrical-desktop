@@ -74,12 +74,12 @@ async fn wait_for_token(listener: &TcpListener, nonce: &str) -> Result<String, S
         }
         if let Some(code) = params.get("error") {
             let text = error_text(code);
-            respond(&mut stream, "200 OK", &page("A belépés nem sikerült", &format!("{text} Térj vissza a Vistec alkalmazásba."))).await;
+            respond(&mut stream, "200 OK", &page("A belépés nem sikerült", &format!("{text} Térj vissza a City Electrical alkalmazásba."))).await;
             return Err(text);
         }
         return match params.get("access_token").filter(|t| !t.is_empty()) {
             Some(token) => {
-                respond(&mut stream, "200 OK", &page("Sikeres belépés", "Visszatérhetsz a Vistec alkalmazásba, ezt a lapot bezárhatod.")).await;
+                respond(&mut stream, "200 OK", &page("Sikeres belépés", "Visszatérhetsz a City Electrical alkalmazásba, ezt a lapot bezárhatod.")).await;
                 Ok(token.clone())
             }
             None => {

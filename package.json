@@ -1,8 +1,8 @@
 {
-  "name": "vistec-desktop",
+  "name": "city-electrical-desktop",
   "private": true,
   "version": "0.2.0",
-  "description": "Vistec asztali alkalmazás (Tauri; a felület a vistec repó resources/js/desktop mappájából épül)",
+  "description": "City Electrical asztali alkalmazás (Tauri; a felület a vistec repó resources/js/desktop mappájából épül)",
   "scripts": {
     "tauri": "tauri",
     "web": "npm --prefix \"${VISTEC_DIR:-../../Server/vistec}\" run build:desktop -- --outDir \"$INIT_CWD/dist\"",

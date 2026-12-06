@@ -40,7 +40,7 @@ pub async fn auth_login(server: State<'_, Server>, email: String, password: Stri
         .json(&json!({
             "email": email.trim(),
             "password": password,
-            "device_name": "Vistec asztali alkalmazás",
+            "device_name": "City Electrical asztali alkalmazás",
             "platform": platform(),
         }))
         .send()

@@ -1,4 +1,4 @@
-//! A Vistec szerver elérése: cím, HTTP-kliens és a bejelentkezési token.
+//! A szerver (csaba-villszer.hu) elérése: cím, HTTP-kliens és a bejelentkezési token.
 //!
 //! A token (a mobil appéval azonos Passport-token, /api/mobile/auth/login) a rendszer kulcstartójában van
 //! (macOS Kulcskarika, Windows Hitelesítőadat-kezelő), szerverenként külön – így a bejelentkezés kijelentkezésig
@@ -10,7 +10,7 @@ use keyring::Entry;
 use reqwest::{Client, Method, RequestBuilder};
 use url::Url;
 
-const KEYRING_SERVICE: &str = "hu.csabavillszer.vistec";
+const KEYRING_SERVICE: &str = "hu.csabavillszer.cityelectrical.desktop";
 const DEFAULT_ORIGIN: &str = "https://csaba-villszer.hu";
 
 pub struct Server {
@@ -29,7 +29,7 @@ impl Server {
             .map(|u| Url::parse(&u.origin().ascii_serialization()).expect("érvényes szervercím"))
             .unwrap_or_else(|| Url::parse(DEFAULT_ORIGIN).expect("érvényes alapértelmezett szervercím"));
         let http = Client::builder()
-            .user_agent(concat!("VistecDesktop/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("CityElectricalDesktop/", env!("CARGO_PKG_VERSION")))
             .build()
             .expect("a HTTP-kliens nem hozható létre");
         let token = Self::entry(&origin).and_then(|e| e.get_password().ok());

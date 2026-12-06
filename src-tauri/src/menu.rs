@@ -44,16 +44,16 @@ fn action<R: Runtime>(app: &AppHandle<R>, id: &str, label: &str, accel: Option<&
 
 #[cfg(target_os = "macos")]
 fn app_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
-    SubmenuBuilder::new(app, "Vistec")
-        .item(&PredefinedMenuItem::about(app, Some("A Vistec névjegye"), Some(AboutMetadata::default()))?)
+    SubmenuBuilder::new(app, "City Electrical")
+        .item(&PredefinedMenuItem::about(app, Some("A City Electrical névjegye"), Some(AboutMetadata::default()))?)
         .separator()
         .item(&PredefinedMenuItem::services(app, Some("Szolgáltatások"))?)
         .separator()
-        .item(&PredefinedMenuItem::hide(app, Some("Vistec elrejtése"))?)
+        .item(&PredefinedMenuItem::hide(app, Some("City Electrical elrejtése"))?)
         .item(&PredefinedMenuItem::hide_others(app, Some("Többi elrejtése"))?)
         .item(&PredefinedMenuItem::show_all(app, Some("Az összes mutatása"))?)
         .separator()
-        .item(&PredefinedMenuItem::quit(app, Some("Kilépés a Vistecből"))?)
+        .item(&PredefinedMenuItem::quit(app, Some("Kilépés a City Electrical alkalmazásból"))?)
         .build()
 }
 
@@ -126,7 +126,7 @@ fn window_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
 
 fn help_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
     SubmenuBuilder::new(app, "Súgó")
-        .item(&command(app, "help.open", "Vistec súgó")?)
+        .item(&command(app, "help.open", "Villanytervező súgó")?)
         .item(&action(app, "open-in-browser", "Az oldal megnyitása böngészőben", None)?)
         .build()
 }

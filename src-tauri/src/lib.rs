@@ -1,4 +1,4 @@
-//! Vistec asztali alkalmazás.
+//! City Electrical asztali alkalmazás.
 //!
 //! A felület (belépés, kezdőképernyő a modulokkal, beépített Villanytervező) az alkalmazásban van
 //! (dist/, a vistec repó `resources/js/desktop` mappájából buildelve), nem a weboldalt tölti be.
@@ -60,7 +60,7 @@ pub fn run() {
         .setup(|app| {
             app.set_menu(menu::build(app.handle())?)?;
             WebviewWindowBuilder::new(app, menu::MAIN_WINDOW, WebviewUrl::App("index.html".into()))
-                .title("Vistec")
+                .title("City Electrical")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(1024.0, 680.0)
                 .center()
@@ -68,5 +68,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("a Vistec asztali alkalmazás nem indult el");
+        .expect("a City Electrical asztali alkalmazás nem indult el");
 }

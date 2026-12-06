@@ -1,8 +1,8 @@
 //! Automatikus frissítés (tauri-plugin-updater).
 //!
 //! A frissítéseket az éles szerver szolgálja ki (tauri.conf.json → plugins.updater.endpoints:
-//! /downloads/vistec-desktop/latest.json), a feltöltés: scripts/release.sh. Az alkalmazás csak a saját
-//! kulcsunkkal (~/.tauri/vistec-desktop.key) aláírt csomagot telepíti; a nyilvános kulcs a tauri.conf.json-ban van.
+//! /downloads/city-electrical-desktop/latest.json), a feltöltés: scripts/release.sh. Az alkalmazás csak a saját
+//! kulcsunkkal (~/.tauri/city-electrical-desktop.key) aláírt csomagot telepíti; a nyilvános kulcs a tauri.conf.json-ban van.
 //! Fejlesztői buildben nem keres frissítést.
 
 use serde::Serialize;
