@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Új verzió kiadása: verzió beírása → univerzális macOS-build (Apple Silicon + Intel) → frissítés aláírása →
+# feltöltés az éles szerverre (frissítési csatorna + letölthető .dmg) → commit + címke.
+#
+# Használat:  scripts/release.sh 0.2.0 "Egy sor arról, mi változott"
+#
+# Kell hozzá:
+# - a frissítések aláírókulcsa: ~/.tauri/vistec-desktop.key (ha elveszik, a kiadott appok nem fogadnak el új frissítést!);
+# - opcionálisan az Apple-aláírás és hitelesítés adatai: ~/.tauri/vistec-desktop.env
+#     APPLE_SIGNING_IDENTITY="Developer ID Application: Név (TEAMID)"
+#     APPLE_ID="apple-id@example.com"   APPLE_PASSWORD="<alkalmazásspecifikus jelszó>"   APPLE_TEAM_ID="TEAMID"
+#   Ha nincs, a csomag aláíratlan (első megnyitás: jobb klikk → Megnyitás), a frissítés ettől még működik.
+set -euo pipefail
+
+VERSION="${1:?Add meg a verziót, pl.: scripts/release.sh 0.2.0 \"mi változott\"}"
+NOTES="${2:-}"
+cd "$(dirname "$0")/.."
+
+VPS="csabavill@91.214.112.203"
+REMOTE_DIR="/var/www/html/public/downloads/vistec-desktop"
+BASE_URL="https://csaba-villszer.hu/downloads/vistec-desktop"
+KEY="${TAURI_KEY_FILE:-$HOME/.tauri/vistec-desktop.key}"
+ENV_FILE="$HOME/.tauri/vistec-desktop.env"
+TARGET="universal-apple-darwin"
+
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Hibás verzió: $VERSION (alak: 1.2.3)"; exit 1; }
+[ -f "$KEY" ] || { echo "Nincs meg a frissítések aláírókulcsa: $KEY"; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "Előbb commitold a változásokat (git status)."; exit 1; }
+! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || { echo "A v$VERSION címke már létezik."; exit 1; }
+
+echo ">> Verzió: $VERSION"
+python3 - "$VERSION" <<'PY'
+import json, re, sys
+v = sys.argv[1]
+for path in ("src-tauri/tauri.conf.json", "package.json"):
+    data = json.load(open(path))
+    data["version"] = v
+    json.dump(data, open(path, "w"), indent=2, ensure_ascii=False)
+    open(path, "a").write("\n")
+cargo = open("src-tauri/Cargo.toml").read()
+cargo = re.sub(r'(?m)^version = "[^"]+"', f'version = "{v}"', cargo, count=1)
+open("src-tauri/Cargo.toml", "w").write(cargo)
+PY
+
+if [ -f "$ENV_FILE" ]; then set -a; . "$ENV_FILE"; set +a; fi
+if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
+    echo ">> Figyelem: nincs Developer ID ($ENV_FILE) – a csomag aláíratlan lesz."
+fi
+
+echo ">> Build ($TARGET)"
+export TAURI_SIGNING_PRIVATE_KEY="$(cat "$KEY")"
+export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}"
+npm run build -- --target "$TARGET"
+
+BUNDLE="src-tauri/target/$TARGET/release/bundle"
+APP_TGZ="$BUNDLE/macos/Vistec.app.tar.gz"
+DMG="$(ls "$BUNDLE"/dmg/*.dmg | head -1)"
+[ -f "$APP_TGZ" ] && [ -f "$APP_TGZ.sig" ] && [ -f "$DMG" ] || { echo "Hiányzik a build eredménye ($BUNDLE)."; exit 1; }
+
+OUT="$(mktemp -d)"
+trap 'rm -rf "$OUT"' EXIT
+UPDATE_FILE="Vistec_${VERSION}_universal.app.tar.gz"
+cp "$APP_TGZ" "$OUT/$UPDATE_FILE"
+cp "$DMG" "$OUT/Vistec_${VERSION}_universal.dmg"
+cp "$DMG" "$OUT/Vistec.dmg"   # állandó letöltési cím a legújabb telepítőhöz
+
+python3 - "$VERSION" "$NOTES" "$BASE_URL/$UPDATE_FILE" "$APP_TGZ.sig" "$OUT/latest.json" <<'PY'
+import json, sys, datetime
+version, notes, url, sig_path, out = sys.argv[1:]
+signature = open(sig_path).read().strip()
+platform = {"signature": signature, "url": url}
+json.dump({
+    "version": version,
+    "notes": notes,
+    "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "platforms": {"darwin-aarch64": platform, "darwin-x86_64": platform},
+}, open(out, "w"), indent=2, ensure_ascii=False)
+PY
+
+echo ">> Feltöltés: $VPS:$REMOTE_DIR"
+# a csomagok előbb, a latest.json utoljára: a futó alkalmazások csak a teljes feltöltés után látják az új verziót
+COPYFILE_DISABLE=1 tar -czf - --no-xattrs -C "$OUT" "$UPDATE_FILE" "Vistec_${VERSION}_universal.dmg" Vistec.dmg \
+    | ssh "$VPS" "umask 0022; mkdir -p '$REMOTE_DIR' && tar -xzf - -C '$REMOTE_DIR' --no-same-permissions"
+COPYFILE_DISABLE=1 tar -czf - --no-xattrs -C "$OUT" latest.json \
+    | ssh "$VPS" "umask 0022; tar -xzf - -C '$REMOTE_DIR' --no-same-permissions"
+curl -fsS "$BASE_URL/latest.json" | python3 -c 'import json,sys; print(">> Élesben:", json.load(sys.stdin)["version"])'
+
+git add src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json
+git commit -q -m "Kiadás: v$VERSION"
+git tag "v$VERSION"
+echo ">> Kész: v$VERSION. Letöltés: $BASE_URL/Vistec.dmg"

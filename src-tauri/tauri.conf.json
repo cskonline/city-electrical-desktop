@@ -29,6 +29,15 @@
     ],
     "macOS": {
       "minimumSystemVersion": "11.0"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUwMUVEODcwNjQyMUNERTEKUldUaHpTRmtjTmdlNE1MZWpUTXFvV1daQ2xHN0I5UmRXSVlncG9MMFh5bjFCRjRDaDdqZlZNczYK",
+      "endpoints": [
+        "https://csaba-villszer.hu/downloads/vistec-desktop/latest.json"
+      ]
     }
   }
 }

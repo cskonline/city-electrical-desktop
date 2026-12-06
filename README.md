@@ -10,6 +10,9 @@ modulokkal, a beépített Villanytervező) az alkalmazásban van, a szerverrel c
 - A tervek, a mentések, az előnézetek és a Marketplace-könyvtár közvetlenül a szerverrel
   szinkronizálnak – ugyanaz, mint a webes felületen.
 - Natív menü (Fájl, Szerkesztés, Nézet, Tervezés, Ablak, Súgó), az exportok a gép Mentés ablakával.
+- Belépés Discorddal (a böngészőben, helyi visszahívással – `discord.rs`) vagy e-mail + jelszóval.
+  A superadmin jelszóval nem léphet be (mint a weboldal nyilvános belépőjén), csak Discorddal.
+- Automatikus frissítés: az oldalsávban jelzi az új verziót, egy gombbal telepít és újraindul.
 
 ## Felépítés
 
@@ -49,6 +52,37 @@ A felület buildje a vistec repóból történik (`VISTEC_DIR`, alapból `../../
 Fejlesztés közben macOS minden újrafordítás után engedélyt kér a kulcskarikához (megváltozik a program
 aláírása) – „Engedélyezés mindig”. Az aláírt kiadásnál ez nem jön elő.
 
+## Kiadás és frissítés
+
+```sh
+scripts/release.sh 0.3.0 "Egy sor arról, mi változott"
+```
+
+Beírja a verziót, univerzális macOS-csomagot készít (Apple Silicon + Intel), aláírja a frissítést, feltölti az
+éles szerverre (`/var/www/html/public/downloads/vistec-desktop/`: a csomag, a `.dmg` és utoljára a
+`latest.json`), majd commitol és címkéz. A futó alkalmazások óránként és induláskor néznek rá a
+`https://csaba-villszer.hu/downloads/vistec-desktop/latest.json`-ra. A legújabb telepítő mindig:
+`https://csaba-villszer.hu/downloads/vistec-desktop/Vistec.dmg`.
+
+**A frissítések aláírókulcsa: `~/.tauri/vistec-desktop.key` – mentsd el biztonságos helyre!** Ha elveszik, a
+kiadott alkalmazások nem fogadnak el új frissítést (újra kézzel kellene telepíteni őket). A nyilvános párja a
+`tauri.conf.json`-ban van.
+
+### macOS-aláírás és hitelesítés (Developer ID)
+
+Ha a `~/.tauri/vistec-desktop.env` létezik, a kiadás aláírja és hitelesítteti (notarizálja) a csomagot:
+
+```sh
+APPLE_SIGNING_IDENTITY="Developer ID Application: Csaba Katona (TEAMID)"
+APPLE_ID="az-apple-id@example.com"
+APPLE_PASSWORD="xxxx-xxxx-xxxx-xxxx"   # alkalmazásspecifikus jelszó: appleid.apple.com → Bejelentkezés és biztonság
+APPLE_TEAM_ID="TEAMID"
+```
+
+A „Developer ID Application” tanúsítvány az Xcode-ban készíthető (Settings → Accounts → a csapat →
+Manage Certificates → + → Developer ID Application; a fiók tulajdonosa hozhatja létre). Aláírás nélkül a
+csomag működik, de első megnyitáskor jobb klikk → Megnyitás kell.
+
 ## Élesítés
 
 A szerveroldali változásokat (útvonalak, boot végpont, a tervező `boot.js` / `pageHeader.js`, Blade) és
@@ -57,6 +91,5 @@ a webes buildet (`public/build`) együtt kell feltölteni, utána `php artisan r
 ## Még nincs kész
 
 - Windows-build és -teszt (Rust + Visual Studio Build Tools + WebView2 kell hozzá; kódaláíró tanúsítvány);
-- macOS aláírás és hitelesítés (Developer ID), automatikus frissítés (tauri-plugin-updater);
-- Discordos belépés az alkalmazásban (most e-mail + jelszó);
+- macOS aláírás és hitelesítés: a Developer ID tanúsítvány és a `~/.tauri/vistec-desktop.env` hiányzik;
 - a bemutató mintaház és a Marketplace-műhely (szerkesztői felület) – ezek a webes felületen maradtak.

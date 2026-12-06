@@ -8,7 +8,8 @@
 //! - discord.rs: Discordos belépés a böngészőben (helyi visszahívás);
 //! - proxy.rs: `vapi://` – a felület kérései tokennel a szerverre;
 //! - menu.rs: natív menü (a tervező parancsai);
-//! - files.rs: fájlmentés a gép Mentés ablakával.
+//! - files.rs: fájlmentés a gép Mentés ablakával;
+//! - updates.rs: automatikus frissítés (aláírt csomagok az éles szerverről).
 //!
 //! A szerver alapból az éles szerver; fejlesztéshez: `npm run dev:local` (VISTEC_URL=http://vistec.test).
 
@@ -18,6 +19,7 @@ mod files;
 mod menu;
 mod proxy;
 mod server;
+mod updates;
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -34,6 +36,7 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(server::Server::from_env())
         .manage(menu::ZoomState::default())
         .register_asynchronous_uri_scheme_protocol(proxy::SCHEME, |ctx, request, responder| {
@@ -50,6 +53,8 @@ pub fn run() {
             auth::auth_status,
             auth::app_info,
             auth::open_external,
+            updates::update_check,
+            updates::update_install,
         ])
         .on_menu_event(menu::handle)
         .setup(|app| {
