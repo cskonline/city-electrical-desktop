@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["nsis"],
+    "publisher": "City Electrical",
+    "copyright": "© City Electrical",
+    "longDescription": "City Electrical – villanyszerelés-tervező és vállalkozáskezelő asztali alkalmazás",
+    "windows": {
+      "allowDowngrades": false,
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Hungarian"],
+        "customLanguageFiles": { "Hungarian": "windows/Hungarian.nsh" },
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "City Electrical"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "windows": {
+        "installMode": "passive"
+      },
+      "endpoints": [
+        "https://csaba-villszer.hu/downloads/city-electrical-desktop/latest-windows.json"
+      ]
+    }
+  }
+}

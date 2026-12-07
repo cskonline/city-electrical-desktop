@@ -52,6 +52,43 @@ A felület buildje a vistec repóból történik (`VISTEC_DIR`, alapból `../../
 Fejlesztés közben macOS minden újrafordítás után engedélyt kér a kulcskarikához (megváltozik a program
 aláírása) – „Engedélyezés mindig”. Az aláírt kiadásnál ez nem jön elő.
 
+### Windows
+
+Kell hozzá: Rust (`winget install Rustlang.Rustup`), Visual Studio 2022 Build Tools a C++ munkaterheléssel
+és WebView2 (Windows 11-en gyárilag megvan). A vistec repót a `scripts/web.mjs` keresi (`VISTEC_DIR`, különben
+`../../Server/vistec` vagy `../vistec`).
+
+```powershell
+npm install
+npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'   # próba-build aláírókulcs nélkül
+```
+
+Eredmény: `src-tauri/target/release/bundle/nsis/City Electrical_<verzió>_x64-setup.exe`.
+
+A Windows-csomag beállításai a `src-tauri/tauri.windows.conf.json`-ban vannak (csak Windowson érvényes, a
+`tauri.conf.json`-ra rakódik rá): magyar NSIS-telepítő (`src-tauri/windows/Hungarian.nsh` – a Tauri saját
+szövegei), telepítés a felhasználónak rendszergazdai jog nélkül (`%LOCALAPPDATA%\City Electrical`), Start menü
+és opcionális asztali parancsikon, kiadó/copyright az exe adataiban, a WebView2 telepítése, ha hiányzik, és a
+frissítés csendes (`passive`) telepítése. A Windows-alkalmazások a `latest-windows.json`-t figyelik, a macOS-ek
+a `latest.json`-t, így a két platform kiadása független.
+
+#### Windowsos kiadás
+
+```powershell
+pwsh scripts/release-windows.ps1 0.3.9 "Egy sor arról, mi változott"
+```
+
+Ha a verzió újabb a mostaninál, beírja (mint a `release.sh`), és a végén commitol, címkéz, pushol. Ha a mostani
+verzió (a Macen már kiadva, `git pull` után), csak a Windows-csomagot készíti el és tölti fel. A szerverre kerül:
+`CityElectrical_<verzió>_x64-setup.exe`, az állandó című `CityElectrical-Setup.exe` és utoljára a
+`latest-windows.json`. A legújabb Windows-telepítő mindig:
+`https://csaba-villszer.hu/downloads/city-electrical-desktop/CityElectrical-Setup.exe`.
+
+Kell hozzá ugyanaz az aláírókulcs, mint a Macen (`~/.tauri/city-electrical-desktop.key` – másold át), és
+ssh-kulcs a szerverhez. Kódaláírás (SmartScreen-figyelmeztetés nélkül): a tanúsítvány a Windows
+tanúsítványtárában, az ujjlenyomata a `WINDOWS_CERTIFICATE_THUMBPRINT`-ben vagy a
+`~/.tauri/city-electrical-desktop.windows.env`-ben (`WINDOWS_CERTIFICATE_THUMBPRINT=...`).
+
 ## Kiadás és frissítés
 
 ```sh
@@ -90,6 +127,6 @@ a webes buildet (`public/build`) együtt kell feltölteni, utána `php artisan r
 
 ## Még nincs kész
 
-- Windows-build és -teszt (Rust + Visual Studio Build Tools + WebView2 kell hozzá; kódaláíró tanúsítvány);
+- Windows: kódaláíró tanúsítvány (addig a SmartScreen az első futtatáskor rákérdez);
 - macOS aláírás és hitelesítés: a Developer ID tanúsítvány és a `~/.tauri/city-electrical-desktop.env` hiányzik;
 - a bemutató mintaház és a Marketplace-műhely (szerkesztői felület) – ezek a webes felületen maradtak.

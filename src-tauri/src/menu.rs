@@ -67,7 +67,7 @@ fn action<R: Runtime>(app: &AppHandle<R>, id: &str, label: &str, accel: Option<&
 #[cfg(target_os = "macos")]
 fn app_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
     SubmenuBuilder::new(app, "City Electrical")
-        .item(&PredefinedMenuItem::about(app, Some("A City Electrical névjegye"), Some(AboutMetadata::default()))?)
+        .item(&about_item(app)?)
         .separator()
         .item(&PredefinedMenuItem::services(app, Some("Szolgáltatások"))?)
         .separator()
@@ -146,11 +146,27 @@ fn window_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
         .build()
 }
 
+fn about_item<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PredefinedMenuItem<R>> {
+    // macOS a csomag adataiból is kitöltené; Windowson ezekből lesz a névjegyablak
+    let info = app.package_info();
+    let meta = AboutMetadata {
+        name: Some(info.name.clone()),
+        version: Some(info.version.to_string()),
+        copyright: app.config().bundle.copyright.clone(),
+        website: Some("https://csaba-villszer.hu".into()),
+        ..Default::default()
+    };
+    PredefinedMenuItem::about(app, Some("A City Electrical névjegye"), Some(meta))
+}
+
 fn help_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
-    SubmenuBuilder::new(app, "Súgó")
+    let b = SubmenuBuilder::new(app, "Súgó")
         .item(&command(app, "help.open", "Villanytervező súgó")?)
-        .item(&action(app, "open-in-browser", "Az oldal megnyitása böngészőben", None)?)
-        .build()
+        .item(&action(app, "open-in-browser", "Az oldal megnyitása böngészőben", None)?);
+    // macOS-en a névjegy az alkalmazásmenüben van
+    #[cfg(not(target_os = "macos"))]
+    let b = b.separator().item(&about_item(app)?);
+    b.build()
 }
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
