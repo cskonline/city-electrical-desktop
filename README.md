@@ -43,7 +43,7 @@ npm install
 npm run dev:local    # helyi szerver: http://vistec.test
 npm run dev          # éles szerver: https://csaba-villszer.hu
 npm run build        # telepítőcsomag: src-tauri/target/release/bundle/
-npm run icons        # az ikon újrarajzolása (tools/draw_icon.swift) és az ikonkészlet
+npm run icons        # az ikonkészlet az icons-src/app_icon.png-ből (a mobilapp ikonja, macOS-rácsra igazítva)
 ```
 
 A felület buildje a vistec repóból történik (`VISTEC_DIR`, alapból `../../Server/vistec`); a `dev` és a

@@ -9,7 +9,7 @@
     "dev": "tauri dev",
     "dev:local": "node scripts/dev-local.mjs",
     "build": "tauri build",
-    "icons": "swift tools/draw_icon.swift icons-src/app_icon.png && tauri icon icons-src/app_icon.png && rm -rf src-tauri/icons/android src-tauri/icons/ios"
+    "icons": "tauri icon icons-src/app_icon.png && rm -rf src-tauri/icons/android src-tauri/icons/ios"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"
