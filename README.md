@@ -85,9 +85,26 @@ verzió (a Macen már kiadva, `git pull` után), csak a Windows-csomagot készí
 `https://csaba-villszer.hu/downloads/city-electrical-desktop/CityElectrical-Setup.exe`.
 
 Kell hozzá ugyanaz az aláírókulcs, mint a Macen (`~/.tauri/city-electrical-desktop.key` – másold át), és
-ssh-kulcs a szerverhez. Kódaláírás (SmartScreen-figyelmeztetés nélkül): a tanúsítvány a Windows
-tanúsítványtárában, az ujjlenyomata a `WINDOWS_CERTIFICATE_THUMBPRINT`-ben vagy a
-`~/.tauri/city-electrical-desktop.windows.env`-ben (`WINDOWS_CERTIFICATE_THUMBPRINT=...`).
+ssh-kulcs a szerverhez.
+
+#### Kódaláírás (Azure Artifact Signing)
+
+A kiadó „Sándor Dóra e.v.”; a tanúsítványt az Azure Artifact Signing adja (fiók: `cityelectrical`, resource group
+`city-electrical-signing`, East US → `https://eus.codesigning.azure.net`). Kell hozzá az
+`artifact-signing-cli` (`cargo install artifact-signing-cli`), az Azure CLI (`winget install Microsoft.AzureCLI`)
+és a Windows SDK `signtool`-ja (a Build Tools-szal települ). A hozzáférés a
+`~/.tauri/city-electrical-desktop.windows.env`-ben (nem kerül a repóba):
+
+```ini
+AZURE_TENANT_ID=…
+AZURE_CLIENT_ID=…            # az aláíró App registration azonosítója
+AZURE_CLIENT_SECRET=…        # a titka (lejár: a portálon újítható)
+AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE=…   # a tanúsítványprofil neve
+```
+
+Az App registration az Artifact Signing fiókon az „Artifact Signing Certificate Profile Signer” szerepet kapja.
+Ha az env-fájl nincs meg, a kiadás aláíratlan telepítőt készít (a SmartScreen az első futtatáskor rákérdez).
+Saját tanúsítvány a Windows tanúsítványtárából is használható: `WINDOWS_CERTIFICATE_THUMBPRINT=<SHA1>`.
 
 ## Kiadás és frissítés
 

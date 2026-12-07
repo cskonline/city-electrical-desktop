@@ -16,8 +16,12 @@
   Kell hozzá:
   - a frissítések aláírókulcsa: ~/.tauri/city-electrical-desktop.key (ugyanaz, mint a Macen!);
   - ssh-kulcs a szerverhez (ugyanaz, mint a vistec deployhoz);
-  - opcionálisan kódaláíró tanúsítvány a Windows tanúsítványtárában: WINDOWS_CERTIFICATE_THUMBPRINT
-    (SHA1 ujjlenyomat; ~/.tauri/city-electrical-desktop.windows.env-ben is megadható: KULCS=érték soronként).
+  - opcionálisan kódaláírás, a ~/.tauri/city-electrical-desktop.windows.env-ben (KULCS=érték soronként):
+    a) Azure Artifact Signing (cargo install artifact-signing-cli):
+         AZURE_TENANT_ID=…  AZURE_CLIENT_ID=…  AZURE_CLIENT_SECRET=…
+         AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE=<tanúsítványprofil neve>
+         (opcionális: AZURE_ARTIFACT_SIGNING_ACCOUNT=cityelectrical, AZURE_ARTIFACT_SIGNING_ENDPOINT=https://eus.codesigning.azure.net)
+    b) vagy tanúsítvány a Windows tanúsítványtárában: WINDOWS_CERTIFICATE_THUMBPRINT=<SHA1 ujjlenyomat>
     Nélküle a telepítő aláíratlan: első futtatáskor a SmartScreen rákérdez.
 #>
 param(
@@ -74,17 +78,36 @@ if (Test-Path $EnvFile) {
 }
 $BuildArgs = @('tauri', 'build', '--bundles', 'nsis')
 $ConfigFile = $null
-if ($env:WINDOWS_CERTIFICATE_THUMBPRINT) {
-    $ConfigFile = New-TemporaryFile
-    @{ bundle = @{ windows = @{
+$SignConfig = $null
+if ($env:AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE) {
+    # Azure Artifact Signing: a Tauri minden aláírandó fájlra (a program exe-je, a telepítő) lefuttatja az
+    # artifact-signing-cli-t; a hozzáférés (AZURE_TENANT_ID / AZURE_CLIENT_ID / AZURE_CLIENT_SECRET) környezeti változóból jön.
+    foreach ($name in 'AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET') {
+        if (-not (Get-Item "env:$name" -ErrorAction SilentlyContinue)) { Fail "Az Azure-os aláíráshoz hiányzik: $name ($EnvFile)" }
+    }
+    if (-not (Get-Command artifact-signing-cli -ErrorAction SilentlyContinue)) { Fail 'Nincs artifact-signing-cli (cargo install artifact-signing-cli).' }
+    $endpoint = if ($env:AZURE_ARTIFACT_SIGNING_ENDPOINT) { $env:AZURE_ARTIFACT_SIGNING_ENDPOINT } else { 'https://eus.codesigning.azure.net' }
+    $account = if ($env:AZURE_ARTIFACT_SIGNING_ACCOUNT) { $env:AZURE_ARTIFACT_SIGNING_ACCOUNT } else { 'cityelectrical' }
+    $SignConfig = @{ signCommand = @{
+        cmd  = 'artifact-signing-cli'
+        args = @('-e', $endpoint, '-a', $account, '-c', $env:AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE, '-d', 'City Electrical', '%1')
+    } }
+    Step "Kódaláírás: Azure Artifact Signing ($account / $($env:AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE))"
+} elseif ($env:WINDOWS_CERTIFICATE_THUMBPRINT) {
+    # saját tanúsítvány a Windows tanúsítványtárában
+    $SignConfig = @{
         certificateThumbprint = $env:WINDOWS_CERTIFICATE_THUMBPRINT
         digestAlgorithm = 'sha256'
         timestampUrl = $(if ($env:WINDOWS_TIMESTAMP_URL) { $env:WINDOWS_TIMESTAMP_URL } else { 'http://timestamp.digicert.com' })
-    } } } | ConvertTo-Json -Depth 5 | Set-Content $ConfigFile -Encoding utf8
-    $BuildArgs += @('--config', $ConfigFile.FullName)
-    Step 'Kódaláírás: bekapcsolva'
+    }
+    Step 'Kódaláírás: tanúsítvány a tanúsítványtárból'
 } else {
-    Write-Host '>> Figyelem: nincs kódaláíró tanúsítvány (WINDOWS_CERTIFICATE_THUMBPRINT) – a telepítő aláíratlan lesz.' -ForegroundColor Yellow
+    Write-Host ">> Figyelem: nincs kódaláírás beállítva ($EnvFile) – a telepítő aláíratlan lesz." -ForegroundColor Yellow
+}
+if ($SignConfig) {
+    $ConfigFile = New-TemporaryFile
+    @{ bundle = @{ windows = $SignConfig } } | ConvertTo-Json -Depth 6 | Set-Content $ConfigFile -Encoding utf8
+    $BuildArgs += @('--config', $ConfigFile.FullName)
 }
 
 Step 'Build (x86_64-pc-windows-msvc, NSIS)'
