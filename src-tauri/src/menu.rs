@@ -21,6 +21,8 @@ const CMD_PREFIX: &str = "cmd:";
 pub const MAIN_WINDOW: &str = "main";
 /// a „megnyitás böngészőben” menüpont célja: a webes felület kezdőlapja
 const WEB_HOME: &str = "/hu/members";
+/// a Súgó menüpont azonosítója (a tervezőparancsokkal ellentétben minden oldalon engedélyezett)
+const HELP_ACTION: &str = "help";
 
 const ZOOM_STEP: f64 = 0.1;
 const ZOOM_MIN: f64 = 0.5;
@@ -161,7 +163,8 @@ fn about_item<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PredefinedMenuIte
 
 fn help_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
     let b = SubmenuBuilder::new(app, "Súgó")
-        .item(&command(app, "help.open", "Villanytervező súgó")?)
+        // minden oldalon él (nem `cmd:` pont): a kezdőképernyő is megnyitja a súgót, internet nélkül is (desktop/lib/help.ts)
+        .item(&action(app, HELP_ACTION, "Villanytervező súgó", None)?)
         .item(&action(app, "open-in-browser", "Az oldal megnyitása böngészőben", None)?);
     // macOS-en a névjegy az alkalmazásmenüben van
     #[cfg(not(target_os = "macos"))]
@@ -203,6 +206,10 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
         return;
     }
     match id {
+        // a súgó parancsa: a tervező a helyzethez illő cikket nyitja, a kezdőképernyő a súgó kezdőlapját
+        HELP_ACTION => {
+            let _ = app.emit_to(MAIN_WINDOW, MENU_EVENT, "help.open");
+        }
         "zoom-in" => set_zoom(app, |z| z + ZOOM_STEP),
         "zoom-out" => set_zoom(app, |z| z - ZOOM_STEP),
         "zoom-reset" => set_zoom(app, |_| 1.0),
