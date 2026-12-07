@@ -1,7 +1,7 @@
 {
   "name": "city-electrical-desktop",
   "private": true,
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "City Electrical asztali alkalmazás (Tauri; a felület a vistec repó resources/js/desktop mappájából épül)",
   "scripts": {
     "tauri": "tauri",
