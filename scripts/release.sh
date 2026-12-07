@@ -70,6 +70,13 @@ APP_TGZ="$BUNDLE/macos/City Electrical.app.tar.gz"
 DMG="$(ls "$BUNDLE"/dmg/*.dmg | head -1)"
 [ -f "$APP_TGZ" ] && [ -f "$APP_TGZ.sig" ] && [ -f "$DMG" ] || { echo "Hiányzik a build eredménye ($BUNDLE)."; exit 1; }
 
+# a Tauri csak az appot hitelesítteti; a letölthető .dmg-t külön kell, különben a Gatekeeper megnyitáskor figyelmeztet
+if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
+    echo ">> A .dmg hitelesítése (notarizálás)"
+    xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+    xcrun stapler staple "$DMG"
+fi
+
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 UPDATE_FILE="CityElectrical_${VERSION}_universal.app.tar.gz"
