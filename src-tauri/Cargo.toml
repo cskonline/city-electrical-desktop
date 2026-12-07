@@ -1,6 +1,6 @@
 [package]
 name = "city-electrical-desktop"
-version = "0.3.11"
+version = "0.3.12"
 description = "City Electrical asztali alkalmazás"
 edition = "2021"
 
