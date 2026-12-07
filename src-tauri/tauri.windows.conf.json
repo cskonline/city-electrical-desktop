@@ -8,7 +8,7 @@
     "windows": {
       "allowDowngrades": false,
       "nsis": {
-        "installMode": "currentUser",
+        "installMode": "perMachine",
         "languages": ["Hungarian"],
         "customLanguageFiles": { "Hungarian": "windows/Hungarian.nsh" },
         "displayLanguageSelector": false,

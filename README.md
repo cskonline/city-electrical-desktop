@@ -67,7 +67,7 @@ Eredmény: `src-tauri/target/release/bundle/nsis/City Electrical_<verzió>_x64-s
 
 A Windows-csomag beállításai a `src-tauri/tauri.windows.conf.json`-ban vannak (csak Windowson érvényes, a
 `tauri.conf.json`-ra rakódik rá): magyar NSIS-telepítő (`src-tauri/windows/Hungarian.nsh` – a Tauri saját
-szövegei), telepítés a felhasználónak rendszergazdai jog nélkül (`%LOCALAPPDATA%\City Electrical`), Start menü
+szövegei), telepítés a gépre (`C:\Program Files\City Electrical`, a telepítés és a frissítés rendszergazdai jóváhagyást kér), Start menü
 és opcionális asztali parancsikon, kiadó/copyright az exe adataiban, a WebView2 telepítése, ha hiányzik, és a
 frissítés csendes (`passive`) telepítése. A Windows-alkalmazások a `latest-windows.json`-t figyelik, a macOS-ek
 a `latest.json`-t, így a két platform kiadása független.
