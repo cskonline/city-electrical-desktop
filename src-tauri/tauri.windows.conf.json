@@ -2,8 +2,8 @@
   "$schema": "https://schema.tauri.app/config/2",
   "bundle": {
     "targets": ["nsis"],
-    "publisher": "Katona Csaba, City Electrical",
-    "copyright": "© Katona Csaba, City Electrical",
+    "publisher": "Sándor Dóra e.v., City Electrical",
+    "copyright": "© Sándor Dóra e.v., City Electrical",
     "longDescription": "City Electrical – villanyszerelés-tervező és vállalkozáskezelő asztali alkalmazás",
     "windows": {
       "allowDowngrades": false,
