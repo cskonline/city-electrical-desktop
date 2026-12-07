@@ -9,6 +9,7 @@
 //! - proxy.rs: `vapi://` – a felület kérései tokennel a szerverre;
 //! - menu.rs: natív menü (a tervező parancsai);
 //! - files.rs: fájlmentés a gép Mentés ablakával;
+//! - help.rs: a súgó saját ablaka (máshová, pl. a második monitorra húzható);
 //! - updates.rs: automatikus frissítés (aláírt csomagok az éles szerverről).
 //!
 //! A szerver alapból az éles szerver; fejlesztéshez: `npm run dev:local` (VISTEC_URL=http://vistec.test).
@@ -16,13 +17,14 @@
 mod auth;
 mod discord;
 mod files;
+mod help;
 mod menu;
 mod proxy;
 mod server;
 mod updates;
 
 use tauri::webview::PageLoadEvent;
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -56,8 +58,15 @@ pub fn run() {
             auth::open_external,
             updates::update_check,
             updates::update_install,
+            help::open_help_window,
         ])
         .on_menu_event(menu::handle)
+        // a főablakkal együtt a súgóablak is bezárul
+        .on_window_event(|win, event| {
+            if win.label() == menu::MAIN_WINDOW && matches!(event, WindowEvent::Destroyed) {
+                help::close_help_window(win.app_handle());
+            }
+        })
         .setup(|app| {
             app.set_menu(menu::build(app.handle())?)?;
             WebviewWindowBuilder::new(app, menu::MAIN_WINDOW, WebviewUrl::App("index.html".into()))
