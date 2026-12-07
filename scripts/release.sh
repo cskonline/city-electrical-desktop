@@ -4,6 +4,10 @@
 #
 # Használat:  scripts/release.sh 0.2.0 "Egy sor arról, mi változott"
 #
+# - Ha a verzió újabb a mostaninál: beírja, és a végén commitol + címkéz + pushol.
+# - Ha a verzió a mostani (pl. a Windowson már kiadták – előtte git pull): csak a macOS-csomagot készíti el és
+#   tölti fel; így a két platform verziója mindig egyezhet (Windows: scripts/release-windows.ps1, ugyanígy).
+#
 # Kell hozzá:
 # - a frissítések aláírókulcsa: ~/.tauri/city-electrical-desktop.key (ha elveszik, a kiadott appok nem fogadnak el új frissítést!);
 # - opcionálisan az Apple-aláírás és hitelesítés adatai: ~/.tauri/city-electrical-desktop.env
@@ -26,9 +30,17 @@ TARGET="universal-apple-darwin"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Hibás verzió: $VERSION (alak: 1.2.3)"; exit 1; }
 [ -f "$KEY" ] || { echo "Nincs meg a frissítések aláírókulcsa: $KEY"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "Előbb commitold a változásokat (git status)."; exit 1; }
-! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || { echo "A v$VERSION címke már létezik."; exit 1; }
+CURRENT="$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+if [ "$VERSION" = "$CURRENT" ]; then
+    BUMP=0
+    echo ">> Verzió: $VERSION (a mostani – csak a macOS-csomag készül el)"
+else
+    BUMP=1
+    ! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || { echo "A v$VERSION címke már létezik (git pull, majd: scripts/release.sh $CURRENT)."; exit 1; }
+    echo ">> Verzió: $CURRENT -> $VERSION"
+fi
 
-echo ">> Verzió: $VERSION"
+if [ "$BUMP" = 1 ]; then
 python3 - "$VERSION" <<'PY'
 import json, re, sys
 v = sys.argv[1]
@@ -41,6 +53,7 @@ cargo = open("src-tauri/Cargo.toml").read()
 cargo = re.sub(r'(?m)^version = "[^"]+"', f'version = "{v}"', cargo, count=1)
 open("src-tauri/Cargo.toml", "w").write(cargo)
 PY
+fi
 
 if [ -f "$ENV_FILE" ]; then set -a; . "$ENV_FILE"; set +a; fi
 if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
@@ -85,13 +98,16 @@ COPYFILE_DISABLE=1 tar -czf - --no-xattrs -C "$OUT" latest.json \
     | ssh "$VPS" "umask 0022; tar -xzf - -C '$REMOTE_DIR' --no-same-permissions"
 curl -fsS "$BASE_URL/latest.json" | python3 -c 'import json,sys; print(">> Élesben:", json.load(sys.stdin)["version"])'
 
-git add src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json
-git commit -q -m "Kiadás: v$VERSION"
-git tag "v$VERSION"
+if [ "$BUMP" = 1 ]; then
+    git add src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json
+    git commit -q -m "Kiadás: v$VERSION"
+    git tag "v$VERSION"
 
-# a kiadás ekkor már él: ha a push nem sikerül (pl. nincs hálózat), csak szólunk, a kiadást nem vonjuk vissza
-echo ">> GitHub: a kiadási commit és a v$VERSION címke"
-if ! GIT_TERMINAL_PROMPT=0 git push -q origin HEAD "v$VERSION"; then
-    echo ">> Figyelem: a push nem sikerült – pótold kézzel: git push origin HEAD v$VERSION"
+    # a kiadás ekkor már él: ha a push nem sikerül (pl. nincs hálózat), csak szólunk, a kiadást nem vonjuk vissza
+    echo ">> GitHub: a kiadási commit és a v$VERSION címke"
+    if ! GIT_TERMINAL_PROMPT=0 git push -q origin HEAD "v$VERSION"; then
+        echo ">> Figyelem: a push nem sikerült – pótold kézzel: git push origin HEAD v$VERSION"
+    fi
+    echo ">> A Windows-csomag ehhez a verzióhoz: Windowson git pull, majd pwsh scripts/release-windows.ps1 $VERSION"
 fi
 echo ">> Kész: v$VERSION. Letöltés: $BASE_URL/CityElectrical.dmg"

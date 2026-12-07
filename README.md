@@ -79,7 +79,9 @@ pwsh scripts/release-windows.ps1 0.3.9 "Egy sor arról, mi változott"
 ```
 
 Ha a verzió újabb a mostaninál, beírja (mint a `release.sh`), és a végén commitol, címkéz, pushol. Ha a mostani
-verzió (a Macen már kiadva, `git pull` után), csak a Windows-csomagot készíti el és tölti fel. A szerverre kerül:
+verzió (a Macen már kiadva, `git pull` után), csak a Windows-csomagot készíti el és tölti fel. A `release.sh`
+ugyanígy működik, így a két platform verziója mindig egyezhet: amelyik előbb megy ki, az lépteti a verziót, a
+másikon `git pull` után ugyanazzal a verzióval csak a saját csomag készül el. A szerverre kerül:
 `CityElectrical_<verzió>_x64-setup.exe`, az állandó című `CityElectrical-Setup.exe` és utoljára a
 `latest-windows.json`. A legújabb Windows-telepítő mindig:
 `https://csaba-villszer.hu/downloads/city-electrical-desktop/CityElectrical-Setup.exe`.

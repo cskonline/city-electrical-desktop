@@ -55,7 +55,7 @@ $Bump = $Version -ne $Current
 $TagExists = [bool](git tag --list "v$Version")
 if ($Bump) {
     if ([version]$Version -le [version]$Current) { Fail "A $Version nem újabb a mostani $Current verziónál." }
-    if ($TagExists) { Fail "A v$Version címke már létezik." }
+    if ($TagExists) { Fail "A v$Version címke már létezik (git pull, majd: pwsh scripts/release-windows.ps1 $Current)." }
     Step "Verzió: $Current -> $Version"
     $utf8 = [System.Text.UTF8Encoding]::new($false)
     foreach ($f in 'src-tauri/tauri.conf.json', 'package.json') {
@@ -161,6 +161,6 @@ if ($Bump) {
     $PSNativeCommandUseErrorActionPreference = $false
     git push -q origin HEAD "v$Version"
     if ($LASTEXITCODE -ne 0) { Write-Host ">> Figyelem: a push nem sikerült – pótold kézzel: git push origin HEAD v$Version" -ForegroundColor Yellow }
-    Write-Host '>> Megjegyzés: ehhez a verzióhoz nincs macOS-csomag (a release.sh a következő verzióval adja ki).' -ForegroundColor Yellow
+    Write-Host ">> A macOS-csomag ehhez a verzióhoz: a Macen git pull, majd scripts/release.sh $Version" -ForegroundColor Yellow
 }
 Step "Kész: v$Version. Letöltés: $BaseUrl/CityElectrical-Setup.exe"
