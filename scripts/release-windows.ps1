@@ -21,6 +21,9 @@
          AZURE_TENANT_ID=…  AZURE_CLIENT_ID=…  AZURE_CLIENT_SECRET=…
          AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE=<tanúsítványprofil neve>
          (opcionális: AZURE_ARTIFACT_SIGNING_ACCOUNT=cityelectrical, AZURE_ARTIFACT_SIGNING_ENDPOINT=https://eus.codesigning.azure.net)
+       A szolgáltatásnévnek (city-electrical-desktop-signer) két szerep kell: „Artifact Signing Certificate Profile Signer”
+       a fiókon, és Reader a city-electrical-signing erőforráscsoporton (enélkül az `az login` elutasítja). Az aláírást a
+       scripts/sign-windows.ps1 végzi; a kész telepítő aláírását a szkript feltöltés előtt ellenőrzi.
     b) vagy tanúsítvány a Windows tanúsítványtárában: WINDOWS_CERTIFICATE_THUMBPRINT=<SHA1 ujjlenyomat>
     Nélküle a telepítő aláíratlan: első futtatáskor a SmartScreen rákérdez.
 #>
@@ -77,6 +80,7 @@ if (Test-Path $EnvFile) {
     }
 }
 $BuildArgs = @('tauri', 'build', '--bundles', 'nsis')
+$ExpectSigned = $false
 $ConfigFile = $null
 $SignConfig = $null
 if ($env:AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE) {
@@ -86,12 +90,14 @@ if ($env:AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE) {
         if (-not (Get-Item "env:$name" -ErrorAction SilentlyContinue)) { Fail "Az Azure-os aláíráshoz hiányzik: $name ($EnvFile)" }
     }
     if (-not (Get-Command artifact-signing-cli -ErrorAction SilentlyContinue)) { Fail 'Nincs artifact-signing-cli (cargo install artifact-signing-cli).' }
-    $endpoint = if ($env:AZURE_ARTIFACT_SIGNING_ENDPOINT) { $env:AZURE_ARTIFACT_SIGNING_ENDPOINT } else { 'https://eus.codesigning.azure.net' }
-    $account = if ($env:AZURE_ARTIFACT_SIGNING_ACCOUNT) { $env:AZURE_ARTIFACT_SIGNING_ACCOUNT } else { 'cityelectrical' }
+    if (-not $env:AZURE_ARTIFACT_SIGNING_ACCOUNT) { $env:AZURE_ARTIFACT_SIGNING_ACCOUNT = 'cityelectrical' }
+    $account = $env:AZURE_ARTIFACT_SIGNING_ACCOUNT
+    # a burkoló külön Azure CLI-profillal lép be, a titkos kulcsot kiszűri a kimenetből, és egyszer újrapróbál
     $SignConfig = @{ signCommand = @{
-        cmd  = 'artifact-signing-cli'
-        args = @('-e', $endpoint, '-a', $account, '-c', $env:AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE, '-d', 'City Electrical', '%1')
+        cmd  = 'pwsh'
+        args = @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'sign-windows.ps1'), '%1')
     } }
+    $ExpectSigned = $true
     Step "Kódaláírás: Azure Artifact Signing ($account / $($env:AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE))"
 } elseif ($env:WINDOWS_CERTIFICATE_THUMBPRINT) {
     # saját tanúsítvány a Windows tanúsítványtárában
@@ -101,6 +107,7 @@ if ($env:AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE) {
         timestampUrl = $(if ($env:WINDOWS_TIMESTAMP_URL) { $env:WINDOWS_TIMESTAMP_URL } else { 'http://timestamp.digicert.com' })
     }
     Step 'Kódaláírás: tanúsítvány a tanúsítványtárból'
+    $ExpectSigned = $true
 } else {
     Write-Host ">> Figyelem: nincs kódaláírás beállítva ($EnvFile) – a telepítő aláíratlan lesz." -ForegroundColor Yellow
 }
@@ -121,6 +128,12 @@ try {
 
 $Setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*_${Version}_x64-setup.exe" | Select-Object -First 1
 if (-not $Setup -or -not (Test-Path "$($Setup.FullName).sig")) { Fail 'Hiányzik a build eredménye (src-tauri/target/release/bundle/nsis).' }
+if ($ExpectSigned) {
+    # aláíratlan vagy hibásan aláírt telepítő ne kerüljön ki
+    $sig = Get-AuthenticodeSignature $Setup.FullName
+    if ($sig.Status -ne 'Valid') { Fail "A telepítő aláírása nem érvényes ($($sig.Status)): $($Setup.Name)" }
+    Step "Aláírás rendben: $($sig.SignerCertificate.GetNameInfo('SimpleName', $false))"
+}
 
 $Out = Join-Path ([IO.Path]::GetTempPath()) "ce-release-$Version-$(Get-Random)"
 New-Item -ItemType Directory $Out | Out-Null
