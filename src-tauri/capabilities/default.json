@@ -6,6 +6,12 @@
   "permissions": [
     "core:default",
     "allow-save-file",
+    "allow-project-file-save",
+    "allow-project-file-pick",
+    "allow-project-file-read",
+    "allow-project-file-recent",
+    "allow-project-file-forget",
+    "allow-project-file-pending",
     "allow-auth-login",
     "allow-auth-discord-login",
     "allow-auth-logout",

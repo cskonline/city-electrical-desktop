@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-project-file-pending"
+description = "Enables the project_file_pending command without any pre-configured scope."
+commands.allow = ["project_file_pending"]
+
+[[permission]]
+identifier = "deny-project-file-pending"
+description = "Denies the project_file_pending command without any pre-configured scope."
+commands.deny = ["project_file_pending"]

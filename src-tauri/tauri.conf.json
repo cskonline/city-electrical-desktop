@@ -30,7 +30,16 @@
     "macOS": {
       "minimumSystemVersion": "11.0"
     },
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "fileAssociations": [
+      {
+        "ext": ["cet"],
+        "name": "City Electrical projekt",
+        "description": "City Electrical villanyszerelés-tervező projekt",
+        "role": "Editor",
+        "mimeType": "application/x-villany-tervezo-cet"
+      }
+    ]
   },
   "plugins": {
     "updater": {

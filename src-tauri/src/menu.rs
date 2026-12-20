@@ -86,6 +86,11 @@ fn file_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Submenu<R>> {
         .item(&command(app, "file.save", "Mentés")?)
         .item(&command(app, "file.history", "Előzmények…")?)
         .separator()
+        // a projektfájl (.cet): Ctrl/⌘+O, Ctrl/⌘+Shift+S – a billentyűket a tervező kezeli
+        .item(&command(app, "file.cetOpen", "Projekt megnyitása fájlból…")?)
+        .item(&command(app, "file.cetSave", "Projekt mentése fájlba")?)
+        .item(&command(app, "file.cetSaveAs", "Projekt mentése fájlba másként…")?)
+        .separator()
         .item(&command(app, "print.new", "Új nyomtatási lap")?)
         .item(&command(app, "print.export", "Nyomtatás / PDF…")?)
         .item(&command(app, "file.bom", "Anyaglista")?)

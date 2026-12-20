@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-project-file-forget"
+description = "Enables the project_file_forget command without any pre-configured scope."
+commands.allow = ["project_file_forget"]
+
+[[permission]]
+identifier = "deny-project-file-forget"
+description = "Denies the project_file_forget command without any pre-configured scope."
+commands.deny = ["project_file_forget"]
