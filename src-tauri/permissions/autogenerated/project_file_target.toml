@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-project-file-target"
+description = "Enables the project_file_target command without any pre-configured scope."
+commands.allow = ["project_file_target"]
+
+[[permission]]
+identifier = "deny-project-file-target"
+description = "Denies the project_file_target command without any pre-configured scope."
+commands.deny = ["project_file_target"]

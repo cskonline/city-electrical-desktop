@@ -63,7 +63,10 @@ fn header(request: &Request<'_>, name: &str) -> Option<String> {
 
 /// a javasolt fájlnév útvonal-elválasztók nélkül, .cet végződéssel
 fn suggested_name(request: &Request<'_>) -> String {
-    let raw = header(request, NAME_HEADER).unwrap_or_default();
+    clean_name(&header(request, NAME_HEADER).unwrap_or_default())
+}
+
+fn clean_name(raw: &str) -> String {
     let clean: String = raw.chars().map(|c| if matches!(c, '/' | '\\' | ':' | '\0') { '_' } else { c }).collect();
     let clean = clean.trim().trim_start_matches('.').to_string();
     let base = if clean.is_empty() { "projekt.cet".to_string() } else { clean };
@@ -147,6 +150,21 @@ pub async fn project_file_save(app: AppHandle, files: State<'_, ProjectFiles>, r
     write_atomic(&path, bytes)?;
     lock(&files.known).insert(path.clone());
     recent_push(&app, &path);
+    Ok(Some(path.display().to_string()))
+}
+
+/// Mentés ablak írás nélkül: a kiválasztott hely. A felület előbb megnézi, mi van ott (egy régebbi terv ne írjon felül újabbat),
+/// és utána ment oda a `project_file_save` paranccsal. Mégse: `None`.
+#[tauri::command]
+pub async fn project_file_target(app: AppHandle, files: State<'_, ProjectFiles>, name: String) -> Result<Option<String>, String> {
+    let Some(target) = app.dialog().file().set_file_name(clean_name(&name)).add_filter(FILTER_NAME, &["cet"]).blocking_save_file() else {
+        return Ok(None);
+    };
+    let mut path = target.into_path().map_err(|e| e.to_string())?;
+    if !is_cet(&path) {
+        path.set_extension("cet");
+    }
+    lock(&files.known).insert(path.clone());
     Ok(Some(path.display().to_string()))
 }
 

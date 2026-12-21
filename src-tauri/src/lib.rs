@@ -58,6 +58,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             files::save_file,
             project_files::project_file_save,
+            project_files::project_file_target,
             project_files::project_file_pick,
             project_files::project_file_read,
             project_files::project_file_recent,
