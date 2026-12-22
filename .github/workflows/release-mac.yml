@@ -6,7 +6,7 @@
 # Titkos beállítások (Settings › Secrets and variables › Actions):
 #   TAURI_SIGNING_PRIVATE_KEY  – a frissítések aláírókulcsa (~/.tauri/city-electrical-desktop.key tartalma)
 #   VPS_SSH_KEY                – ssh-kulcs a szerverhez (feltöltés + fórumbejegyzés)
-#   VISTEC_REPO_TOKEN          – olvasási jog a cskonline/vistec repóhoz (fine-grained token: Contents: Read-only)
+#   VISTEC_DEPLOY_KEY          – csak olvasó repókulcs a cskonline/vistec repóhoz (Settings › Deploy keys)
 #   opcionálisan az Apple-aláírás és -hitelesítés: APPLE_CERTIFICATE (a Developer ID .p12 base64-ben),
 #   APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD (alkalmazásspecifikus), APPLE_TEAM_ID
 name: macOS-kiadás
@@ -69,7 +69,7 @@ jobs:
         if: steps.v.outputs.skip != '1'
         with:
           repository: cskonline/vistec
-          token: ${{ secrets.VISTEC_REPO_TOKEN }}
+          ssh-key: ${{ secrets.VISTEC_DEPLOY_KEY }}
           path: vistec
           fetch-depth: 0   # a build szám a commitok száma
 
