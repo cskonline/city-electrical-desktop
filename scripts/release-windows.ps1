@@ -63,6 +63,9 @@ $TagExists = [bool](git tag --list "v$Version")
 if ($Bump -and [version]$Version -le [version]$Current) { Fail "A $Version nem újabb a mostani $Current verziónál." }
 # a kiadási jegyzet: üres jegyzettel nincs kiadás
 $PSNativeCommandUseErrorActionPreference = $false
+# a Mac-csomagot a GitHub (macOS-kiadás munkafolyamat) ugyanarról a vistec-commitról építi: annak fent kell lennie
+git -C ../vistec fetch -q origin
+if (-not (git -C ../vistec branch -r --contains HEAD)) { Fail 'A vistec mostani commitja nincs a GitHubon (git push a vistecben) – a Mac-build nem találná.' }
 $NotesFile = node scripts/notes.mjs prepare $Version
 if ($LASTEXITCODE -ne 0) { exit 1 }
 $PSNativeCommandUseErrorActionPreference = $true
@@ -196,7 +199,7 @@ if ($Bump) {
     $PSNativeCommandUseErrorActionPreference = $false
     git push -q origin HEAD "v$Version"
     if ($LASTEXITCODE -ne 0) { Write-Host ">> Figyelem: a push nem sikerült – pótold kézzel: git push origin HEAD v$Version" -ForegroundColor Yellow }
-    Write-Host ">> A macOS-csomag ehhez a verzióhoz: a Macen git pull, majd scripts/release.sh $Version" -ForegroundColor Yellow
+    Write-Host ">> A macOS-csomag ehhez a verzióhoz a GitHubon magától elkészül (Actions › macOS-kiadás): $((git remote get-url origin) -replace '\.git$','')/actions" -ForegroundColor Yellow
 } elseif (git status --porcelain -- release-notes) {
     # a mostani verzió jegyzete most készült (régebbi kiadásnál még nem volt): külön commitban
     git add release-notes
