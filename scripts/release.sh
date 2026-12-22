@@ -2,7 +2,11 @@
 # Új verzió kiadása: verzió beírása → univerzális macOS-build (Apple Silicon + Intel) → frissítés aláírása →
 # feltöltés az éles szerverre (frissítési csatorna + letölthető .dmg) → commit + címke → push a GitHubra.
 #
-# Használat:  scripts/release.sh 0.2.0 "Egy sor arról, mi változott"
+# Használat:  scripts/release.sh 0.2.0
+#
+# - A kiadási jegyzet KÖTELEZŐ: release-notes/NEXT.md (Új funkciók, Javítások). Új verziónál ebből lesz a
+#   release-notes/v<verzió>.md (a mostani verziónál – pl. Windowson már kiadták – a meglévőt használja). Ebből készül a
+#   frissítési ablak szövege és a fórumbejegyzés (Mac-app frissítések). Segítség: node scripts/notes.mjs draft
 #
 # - Ha a verzió újabb a mostaninál: beírja, és a végén commitol + címkéz + pushol.
 # - Ha a verzió a mostani (pl. a Windowson már kiadták – előtte git pull): csak a macOS-csomagot készíti el és
@@ -29,7 +33,7 @@ TARGET="universal-apple-darwin"
 
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Hibás verzió: $VERSION (alak: 1.2.3)"; exit 1; }
 [ -f "$KEY" ] || { echo "Nincs meg a frissítések aláírókulcsa: $KEY"; exit 1; }
-[ -z "$(git status --porcelain)" ] || { echo "Előbb commitold a változásokat (git status)."; exit 1; }
+[ -z "$(git status --porcelain -- . ':!release-notes')" ] || { echo "Előbb commitold a változásokat (git status)."; exit 1; }
 CURRENT="$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
 if [ "$VERSION" = "$CURRENT" ]; then
     BUMP=0
@@ -39,6 +43,12 @@ else
     ! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || { echo "A v$VERSION címke már létezik (git pull, majd: scripts/release.sh $CURRENT)."; exit 1; }
     echo ">> Verzió: $CURRENT -> $VERSION"
 fi
+
+# a kiadási jegyzet: üres jegyzettel nincs kiadás
+NOTES_FILE="$(node scripts/notes.mjs prepare "$VERSION")" || exit 1
+BUILD="$(node scripts/notes.mjs build)"
+[ -n "$NOTES" ] || NOTES="$(node scripts/notes.mjs plain "$VERSION")"
+echo ">> Kiadási jegyzet: $NOTES_FILE (build $BUILD)"
 
 if [ "$BUMP" = 1 ]; then
 python3 - "$VERSION" <<'PY'
@@ -105,8 +115,14 @@ COPYFILE_DISABLE=1 tar -czf - --no-xattrs -C "$OUT" latest.json \
     | ssh "$VPS" "umask 0022; tar -xzf - -C '$REMOTE_DIR' --no-same-permissions"
 curl -fsS "$BASE_URL/latest.json" | python3 -c 'import json,sys; print(">> Élesben:", json.load(sys.stdin)["version"])'
 
+# fórumbejegyzés (Mac-app frissítések): a kiadás ekkor már él – ha nem sikerül, csak szólunk
+echo ">> Fórum: Mac-app frissítések"
+if ! ssh "$VPS" "cd /var/www/html && php artisan forum:release mac '$VERSION' --build='$BUILD'" < "$NOTES_FILE"; then
+    echo ">> Figyelem: a fórumbejegyzés nem sikerült – pótold: ssh $VPS \"cd /var/www/html && php artisan forum:release mac $VERSION --build=$BUILD\" < $NOTES_FILE"
+fi
+
 if [ "$BUMP" = 1 ]; then
-    git add src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json
+    git add src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock package.json release-notes
     git commit -q -m "Kiadás: v$VERSION"
     git tag "v$VERSION"
 
@@ -116,6 +132,9 @@ if [ "$BUMP" = 1 ]; then
         echo ">> Figyelem: a push nem sikerült – pótold kézzel: git push origin HEAD v$VERSION"
     fi
     echo ">> A Windows-csomag ehhez a verzióhoz: Windowson git pull, majd pwsh scripts/release-windows.ps1 $VERSION"
+elif [ -n "$(git status --porcelain -- release-notes)" ]; then
+    # a mostani verzió jegyzete most készült (régebbi kiadásnál még nem volt): külön commitban
+    git add release-notes && git commit -q -m "Kiadási jegyzet: v$VERSION" && GIT_TERMINAL_PROMPT=0 git push -q origin HEAD || true
 fi
-echo ">> Build szám: $(git -C "${VISTEC_DIR:-../../Server/vistec}" rev-list --count HEAD 2>/dev/null || git -C ../vistec rev-list --count HEAD)"
+echo ">> Build szám: $BUILD"
 echo ">> Kész: v$VERSION. Letöltés: $BASE_URL/CityElectrical.dmg"

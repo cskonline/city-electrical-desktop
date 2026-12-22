@@ -5,7 +5,11 @@
 
 .DESCRIPTION
   Használat:
-    pwsh scripts/release-windows.ps1 0.3.9 "Egy sor arról, mi változott"
+    pwsh scripts/release-windows.ps1 0.3.9
+
+  - A kiadási jegyzet KÖTELEZŐ: release-notes/NEXT.md (Új funkciók, Javítások). Új verziónál ebből lesz a
+    release-notes/v<verzió>.md (a mostani verziónál a meglévőt használja). Ebből készül a frissítési ablak szövege és a
+    fórumbejegyzés (Windows-app frissítések: php artisan forum:release a szerveren). Segítség: node scripts/notes.mjs draft
 
   - Ha a verzió újabb a mostaninál, beírja a fájlokba, és a végén commitol + címkéz (mint a release.sh).
   - Ha a verzió a mostani (a macOS-kiadás már megtörtént), csak a Windows-csomagot készíti el és tölti fel.
@@ -47,7 +51,7 @@ function Step([string]$msg) { Write-Host ">> $msg" -ForegroundColor Cyan }
 
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { Fail "Hibás verzió: $Version (alak: 1.2.3)" }
 if (-not (Test-Path $Key)) { Fail "Nincs meg a frissítések aláírókulcsa: $Key (másold át a Macről: ~/.tauri/city-electrical-desktop.key)" }
-if (git status --porcelain) { Fail 'Előbb commitold a változásokat (git status).' }
+if (git status --porcelain -- . ':!release-notes') { Fail 'Előbb commitold a változásokat (git status).' }
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
     $cargoBin = Join-Path $HOME '.cargo/bin'
     if (Test-Path $cargoBin) { $env:Path += ";$cargoBin" } else { Fail 'Nincs Rust (winget install Rustlang.Rustup).' }
@@ -56,6 +60,15 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
 $Current = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $Bump = $Version -ne $Current
 $TagExists = [bool](git tag --list "v$Version")
+if ($Bump -and [version]$Version -le [version]$Current) { Fail "A $Version nem újabb a mostani $Current verziónál." }
+# a kiadási jegyzet: üres jegyzettel nincs kiadás
+$PSNativeCommandUseErrorActionPreference = $false
+$NotesFile = node scripts/notes.mjs prepare $Version
+if ($LASTEXITCODE -ne 0) { exit 1 }
+$PSNativeCommandUseErrorActionPreference = $true
+$Build = node scripts/notes.mjs build
+if (-not $Notes) { $Notes = (node scripts/notes.mjs plain $Version) -join "`n" }
+Step "Kiadási jegyzet: $NotesFile (build $Build)"
 if ($Bump) {
     if ([version]$Version -le [version]$Current) { Fail "A $Version nem újabb a mostani $Current verziónál." }
     if ($TagExists) { Fail "A v$Version címke már létezik (git pull, majd: pwsh scripts/release-windows.ps1 $Current)." }
@@ -165,8 +178,17 @@ try {
     Remove-Item -Recurse -Force $Out -ErrorAction SilentlyContinue
 }
 
+# fórumbejegyzés (Windows-app frissítések): a kiadás ekkor már él – ha nem sikerül, csak szólunk
+Step 'Fórum: Windows-app frissítések'
+$PSNativeCommandUseErrorActionPreference = $false
+$tmp = "/tmp/ce-notes-windows-$Version.md"
+scp -q $NotesFile "${Vps}:$tmp"
+ssh $Vps "cd /var/www/html && php artisan forum:release windows $Version --build=$Build --file=$tmp; rm -f $tmp"
+if ($LASTEXITCODE -ne 0) { Write-Host ">> Figyelem: a fórumbejegyzés nem sikerült – pótold: scp $NotesFile ${Vps}:$tmp, majd ssh: php artisan forum:release windows $Version --build=$Build --file=$tmp" -ForegroundColor Yellow }
+$PSNativeCommandUseErrorActionPreference = $true
+
 if ($Bump) {
-    git add @VersionFiles
+    git add @VersionFiles release-notes
     git commit -q -m "Kiadás: v$Version"
     git tag "v$Version"
     Step "GitHub: a kiadási commit és a v$Version címke"
@@ -175,6 +197,12 @@ if ($Bump) {
     git push -q origin HEAD "v$Version"
     if ($LASTEXITCODE -ne 0) { Write-Host ">> Figyelem: a push nem sikerült – pótold kézzel: git push origin HEAD v$Version" -ForegroundColor Yellow }
     Write-Host ">> A macOS-csomag ehhez a verzióhoz: a Macen git pull, majd scripts/release.sh $Version" -ForegroundColor Yellow
+} elseif (git status --porcelain -- release-notes) {
+    # a mostani verzió jegyzete most készült (régebbi kiadásnál még nem volt): külön commitban
+    git add release-notes
+    git commit -q -m "Kiadási jegyzet: v$Version"
+    $PSNativeCommandUseErrorActionPreference = $false
+    git push -q origin HEAD
 }
-Step "Build szám: $(git -C ../vistec rev-list --count HEAD) (a vistec commitjainak száma; a Macen ugyanarról a vistec-állapotról ugyanez)"
+Step "Build szám: $Build (a vistec commitjainak száma; a Macen ugyanarról a vistec-állapotról ugyanez)"
 Step "Kész: v$Version. Letöltés: $BaseUrl/CityElectrical-Setup.exe"
