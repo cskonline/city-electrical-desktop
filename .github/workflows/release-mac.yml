@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 90
     env:
       VPS: csabavill@91.214.112.203
