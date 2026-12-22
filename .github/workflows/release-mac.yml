@@ -45,9 +45,15 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.v.outputs.skip != '1'
         with:
-          ref: v${{ steps.v.outputs.version }}
+          ref: ${{ github.ref }}   # címkénél a kiadási commit, kézi indításnál a választott ág (main)
           path: desktop
           fetch-depth: 0
+
+      - name: A verzió egyezik a repóval
+        if: steps.v.outputs.skip != '1'
+        run: |
+          CUR="$(python3 -c 'import json; print(json.load(open("desktop/package.json"))["version"])')"
+          [ "$CUR" = "${{ steps.v.outputs.version }}" ] || { echo "A repó verziója $CUR, a kért ${{ steps.v.outputs.version }} – a Mac-build csak a már kiadott (Windowsos) verziót adja ki."; exit 1; }
 
       - name: A vistec-állapot a kiadási jegyzetből
         id: src
