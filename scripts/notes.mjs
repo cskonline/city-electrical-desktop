@@ -73,7 +73,8 @@ case 'plain': {
     if (!existsSync(file)) fail(`Nincs ilyen jegyzet: ${file}`);
     const it = items(readFileSync(file, 'utf8')), md = (s) => s.replace(/\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`/g, '$1$2$3');
     const parts = [];
-    if (it.new.length) parts.push('Új funkciók:\n' + it.new.map((x) => `• ${md(x)}`).join('\n'));
+    if (it.new.length) parts.push('Új funkciók:\n' + it.new.map((x) => `• ${md(x)}`).join('\n')
+        + '\n(Részletesen az új funkciókról a fórumban, a Bejelentések között olvashat: https://csaba-villszer.hu/hu/forum/category/bejelentesek)');
     if (it.fixed.length) parts.push('Javítások:\n' + it.fixed.map((x) => `• ${md(x)}`).join('\n'));
     console.log(parts.join('\n\n'));
     break;
