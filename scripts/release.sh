@@ -117,4 +117,5 @@ if [ "$BUMP" = 1 ]; then
     fi
     echo ">> A Windows-csomag ehhez a verzióhoz: Windowson git pull, majd pwsh scripts/release-windows.ps1 $VERSION"
 fi
+echo ">> Build szám: $(git -C "${VISTEC_DIR:-../../Server/vistec}" rev-list --count HEAD 2>/dev/null || git -C ../vistec rev-list --count HEAD)"
 echo ">> Kész: v$VERSION. Letöltés: $BASE_URL/CityElectrical.dmg"

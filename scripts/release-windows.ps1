@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Windowsos kiadás: (verzió beírása) → Windows-telepítő (NSIS, x64) → a frissítés aláírása →
   feltöltés az éles szerverre (telepítő + latest-windows.json) → (commit + címke) → push a GitHubra.
@@ -176,4 +176,5 @@ if ($Bump) {
     if ($LASTEXITCODE -ne 0) { Write-Host ">> Figyelem: a push nem sikerült – pótold kézzel: git push origin HEAD v$Version" -ForegroundColor Yellow }
     Write-Host ">> A macOS-csomag ehhez a verzióhoz: a Macen git pull, majd scripts/release.sh $Version" -ForegroundColor Yellow
 }
+Step "Build szám: $(git -C ../vistec rev-list --count HEAD) (a vistec commitjainak száma; a Macen ugyanarról a vistec-állapotról ugyanez)"
 Step "Kész: v$Version. Letöltés: $BaseUrl/CityElectrical-Setup.exe"

@@ -85,6 +85,8 @@ pub fn app_info(app: AppHandle, server: State<'_, Server>) -> Value {
     json!({
         "origin": server.origin().as_str().trim_end_matches('/'),
         "version": app.package_info().version.to_string(),
+        "build": env!("CE_BUILD"),
+        "buildSha": env!("CE_BUILD_SHA"),
         "platform": platform(),
     })
 }

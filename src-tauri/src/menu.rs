@@ -158,7 +158,7 @@ fn about_item<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PredefinedMenuIte
     let info = app.package_info();
     let meta = AboutMetadata {
         name: Some(info.name.clone()),
-        version: Some(info.version.to_string()),
+        version: Some(format!("{} (build {})", info.version, env!("CE_BUILD"))),
         copyright: app.config().bundle.copyright.clone(),
         website: Some("https://csaba-villszer.hu".into()),
         ..Default::default()
